@@ -32,13 +32,11 @@ autoload -Uz compinit
 compinit -C
 
 # === Prompt ===
-# Usa oh-my-posh fora do tty
-if [[ -n $DISPLAY ]]; then
-  eval "$(oh-my-posh init zsh --config '~/.config/oh-my-posh/themes/dracula.omp.json')"
-fi
-
-# customiza prompt no tty
-if [[ "$TERM" = "linux" ]]; then
+# Usa oh-my-posh em qualquer terminal interativo com suporte a cor/cursor
+# (inclui SSH), exceto o console Linux (TERM=linux), que usa prompt simples
+if [[ -o interactive && $TERM != (linux|dumb) ]]; then
+  eval "$(oh-my-posh init zsh --config ~/.config/oh-my-posh/themes/dracula.omp.json)"
+elif [[ "$TERM" = "linux" ]]; then
   PROMPT="%B%F{magenta}%n%f%b at %F{cyan}%~%f%F{green} > %f"
   RPS1="%B%F{magenta}--INSERT--"
   function zle-line-init zle-keymap-select {
@@ -69,8 +67,8 @@ export ATUIN_NOBIND="true"
 eval "$(atuin init zsh)"
 bindkey '^R' atuin-up-search-viins
 
-# plugins desativados no tty
-if [[ -n $DISPLAY ]]; then
+# plugins desativados no console Linux
+if [[ $TERM != (linux|dumb) ]]; then
     zinit light "jeffreytse/zsh-vi-mode"
     function zvm_after_lazy_keybindings() {
        bindkey '^r' atuin-up-search-viins
@@ -89,8 +87,8 @@ alias mv='mv -i'
 alias ..='cd ..'
 alias wget='wget --hsts-file="$XDG_CACHE_HOME/wget-hsts"'
 alias neofetch='neofetch --config ~/.config/neofetch.conf'
-# aliases fora do tty
-if [[ -n $DISPLAY ]]; then
+# aliases fora do console Linux
+if [[ $TERM != (linux|dumb) ]]; then
     alias ls="exa -a --group-directories-first --icons always" || alias ls="exa -a --group-directories-first"
     alias tree='f(){exa -T -a --group-directories-first --icons always "$@"; unset -f f; }; f' || alias tree='f(){exa -T -a --group-directories-first "$@"; unset -f f; }; f'
 fi
@@ -104,6 +102,6 @@ export PATH="$HOME/.local/bin:$HOME/bin:$PATH"
 export PATH="$HOME/.cargo/bin:$PATH"
 export PATH="${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$PATH"
 export PATH="$PATH:/home/renan/.dotnet/tools"
-fpath+=~/.zfunc; autoload -Uz compinit; compinit
+fpath+=~/.zfunc; autoload -Uz compinit; compinit -C
 # === Misc ===
 [ -f ~/.secrets ] && source ~/.secrets
