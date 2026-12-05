@@ -63,7 +63,7 @@ hl.bind(mainMod .. " + C",          hl.dsp.exec_cmd("hyprpicker -a -f hex"))
 
 -- Hyprland
 hl.bind(mainMod .. " + SHIFT + Escape", hl.dsp.global("caelestia:session"))
-hl.bind(mainMod .. " + L",          hl.dsp.exec_cmd("loginctl lock-session"))
+hl.bind(mainMod .. " + L",          hl.dsp.exec_cmd("pidof hyprlock || hyprlock"))
 hl.bind(mainMod .. " + A",          hl.dsp.global("caelestia:showall"))
 
 -- Windows

@@ -13,8 +13,8 @@ hl.config({
         border_size = 2,
 
         col = {
-            active_border   = "rgba(268BD2FF)",
-            inactive_border = "rgba(586E75FF)",
+            active_border   = "rgba(BD93F9FF)",
+            inactive_border = "rgba(44475AFF)",
         },
 
         resize_on_border = false,
@@ -97,11 +97,18 @@ hl.config({
     },
 })
 
+-- HDR: nunca entrar em HDR automaticamente ao fullscreen (0.57+)
+hl.config({
+    render = {
+        cm_auto_hdr = 0,
+    },
+})
+
 -- Input
 hl.config({
     input = {
-        kb_layout  = "br, us",
-        kb_variant = "thinkpad, altgr-intl",
+        kb_layout  = "us",
+        kb_variant = "altgr-intl",
         kb_model   = "",
         kb_options = "",
         kb_rules   = "",
@@ -123,3 +130,11 @@ require("monitors")
 require("workspaces")
 require("devices")
 require("keybinds")
+
+-- xwayland firefox fix
+hl.config({
+    xwayland = {
+        create_abstract_socket = true
+    }
+})
+
