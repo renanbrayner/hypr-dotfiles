@@ -8,6 +8,14 @@ import os
 import threading
 
 try:
+    import math
+
+    import cairo
+    CAIRO_AVAILABLE = True
+except (ImportError, ValueError):
+    CAIRO_AVAILABLE = False
+
+try:
     from .service_log import log
 except ImportError:
     from service_log import log
@@ -31,7 +39,7 @@ MENU_IFACE = 'com.canonical.dbusmenu'
 POLL_INTERVAL_MS = 250
 
 # state -> (theme icon name, label)
-# Icons below exist in the Zafiro-Dracula theme used by this desktop.
+# The theme icon names are only a fallback when Cairo is unavailable.
 STATES = {
     'ready': ('audio-input-microphone', 'Ready'),
     'recording': ('audio-recorder-on', 'Recording'),
@@ -42,6 +50,25 @@ STATES = {
     'error': ('dialog-warning', 'Error'),
     'submit_failed': ('dialog-warning', 'Submit failed'),
 }
+
+# state -> (colour, glyph). Pixmaps are rendered with Cairo and published via
+# IconPixmap because Quickshell only resolves IconName through its configured
+# icon theme (which is unset for Caelestia here, yielding a missing-texture
+# checkerboard).
+STATE_STYLE = {
+    'ready': ('#bd93f9', 'mic'),
+    'recording': ('#ff5555', 'filled'),
+    'paused': ('#f1fa8c', 'mic'),
+    'processing': ('#8be9fd', 'mic'),
+    'loading': ('#8be9fd', 'mic'),
+    'unloaded': ('#6272a4', 'mic'),
+    'error': ('#ff5555', 'warning'),
+    'submit_failed': ('#ff5555', 'warning'),
+}
+
+# Sizes are ordered largest first to match Quickshell's closest-pixmap lookup.
+ICON_SIZES = (128, 64, 48, 32, 24, 22, 16)
+ICON_PIXMAPS = {}
 
 # Menu item ids; 0 is the dbusmenu root. Each action has its own id, so a
 # click does what its label said even if the state changed while the menu was open
@@ -219,6 +246,84 @@ def _to_variant(value):
     if isinstance(value, bool):
         return GLib.Variant('b', value)
     return GLib.Variant('s', value)
+
+
+def _render_icon(state, size):
+    """Draw a state icon and return big-endian ARGB32 pixels for IconPixmap."""
+    colour, glyph = STATE_STYLE[state]
+    value = colour.lstrip('#')
+    red, green, blue = (int(value[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
+
+    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, size, size)
+    cr = cairo.Context(surface)
+    cr.scale(size / 24.0, size / 24.0)
+    cr.set_source_rgb(red, green, blue)
+    cr.set_line_width(2.0)
+    cr.set_line_cap(cairo.LINE_CAP_ROUND)
+    cr.set_line_join(cairo.LINE_JOIN_ROUND)
+
+    if glyph == 'warning':
+        cr.move_to(12, 3.5)
+        cr.line_to(21.5, 20)
+        cr.line_to(2.5, 20)
+        cr.close_path()
+        cr.stroke()
+        cr.move_to(12, 9)
+        cr.line_to(12, 14)
+        cr.stroke()
+        cr.new_sub_path()
+        cr.arc(12, 17.2, 1.1, 0, 2 * math.pi)
+        cr.fill()
+    else:
+        # Rounded microphone capsule.
+        cr.new_sub_path()
+        cr.move_to(9, 6)
+        cr.arc(12, 6, 3, math.pi, 2 * math.pi)
+        cr.line_to(15, 14)
+        cr.arc(12, 14, 3, 0, math.pi)
+        cr.close_path()
+        if glyph == 'filled':
+            cr.fill()
+        else:
+            cr.stroke()
+        # Stand, stem and base.
+        cr.new_sub_path()
+        cr.arc(12, 11, 7, 0, math.pi)
+        cr.stroke()
+        cr.move_to(12, 18)
+        cr.line_to(12, 21)
+        cr.stroke()
+        cr.move_to(9, 21)
+        cr.line_to(16, 21)
+        cr.stroke()
+
+    surface.flush()
+    stride = surface.get_stride()
+    pixels = surface.get_data()
+    data = bytearray(size * size * 4)
+    for y in range(size):
+        row = y * stride
+        for x in range(size):
+            src = row + x * 4
+            dst = (y * size + x) * 4
+            alpha = pixels[src + 3]
+            # Cairo stores BGRA on little-endian; the SNI wire wants ARGB.
+            data[dst:dst + 4] = bytes((alpha, pixels[src + 2], pixels[src + 1], pixels[src]))
+    return bytes(data)
+
+
+def _icon_pixmaps(state):
+    """Return the cached IconPixmap variant for a state, or None."""
+    if not CAIRO_AVAILABLE:
+        return None
+    if state not in ICON_PIXMAPS:
+        try:
+            items = [(size, size, _render_icon(state, size)) for size in ICON_SIZES]
+            ICON_PIXMAPS[state] = GLib.Variant('a(iiay)', items)
+        except Exception as e:
+            log(f"[TRAY] Failed to render icon pixmaps: {e}")
+            ICON_PIXMAPS[state] = None
+    return ICON_PIXMAPS[state]
 
 
 class TrayIcon:
@@ -420,20 +525,31 @@ class TrayIcon:
 
     def _get_item_property(self, connection, sender, path, iface, name):
         icon, label = STATES[self._state]
+        pixmaps = _icon_pixmaps(self._state)
+        if pixmaps is not None:
+            # Prefer self-contained pixels: hosts such as Quickshell do not
+            # have an icon theme configured for Caelestia's shell process.
+            icon_name = ''
+            tooltip_icon = ''
+            icon_pixmaps = pixmaps
+        else:
+            icon_name = icon
+            tooltip_icon = icon
+            icon_pixmaps = GLib.Variant('a(iiay)', [])
         values = {
             'Category': GLib.Variant('s', 'ApplicationStatus'),
             'Id': GLib.Variant('s', 'hyprwhspr'),
             'Title': GLib.Variant('s', 'hyprwhspr'),
             'Status': GLib.Variant('s', 'Active'),
             'WindowId': GLib.Variant('i', 0),
-            'IconName': GLib.Variant('s', icon),
+            'IconName': GLib.Variant('s', icon_name),
             'IconThemePath': GLib.Variant('s', ''),
-            'IconPixmap': GLib.Variant('a(iiay)', []),
+            'IconPixmap': icon_pixmaps,
             'OverlayIconName': GLib.Variant('s', ''),
             'OverlayIconPixmap': GLib.Variant('a(iiay)', []),
             'AttentionIconName': GLib.Variant('s', ''),
             'AttentionIconPixmap': GLib.Variant('a(iiay)', []),
-            'ToolTip': GLib.Variant('(sa(iiay)ss)', (icon, [], 'hyprwhspr', self._detail or label)),
+            'ToolTip': GLib.Variant('(sa(iiay)ss)', (tooltip_icon, [], 'hyprwhspr', self._detail or label)),
             'ItemIsMenu': GLib.Variant('b', True),
             'Menu': GLib.Variant('o', MENU_PATH),
         }
