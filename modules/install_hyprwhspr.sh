@@ -134,6 +134,28 @@ else
     chmod 600 "$CONFIG_DIR/cmdcode.key"
 fi
 
+# Pede a chave na instalação (sem eco e sem exibir no terminal). A chave fica
+# somente em ~/.config/hyprwhspr/cmdcode.key, nunca no dotfiles.
+if [ ! -s "$CONFIG_DIR/cmdcode.key" ]; then
+    if [ -t 0 ]; then
+        printf '\033[1;34m[hyprwhspr]\033[0m Cole a chave de API do CommandCode (será salva só em %s, modo 600).\n' "$CONFIG_DIR/cmdcode.key"
+        printf 'Chave (deixe em branco para pular): '
+        IFS= read -r -s CMDCODE_KEY || CMDCODE_KEY=""
+        printf '\n'
+        CMDCODE_KEY="$(printf '%s' "${CMDCODE_KEY:-}" | tr -d '[:space:]')"
+        if [ -n "$CMDCODE_KEY" ]; then
+            printf '%s' "$CMDCODE_KEY" > "$CONFIG_DIR/cmdcode.key"
+            chmod 600 "$CONFIG_DIR/cmdcode.key"
+            say "Chave salva em $CONFIG_DIR/cmdcode.key (fora do dotfiles)."
+        else
+            say "Nenhuma chave informada; o atalho Super+Space seguirá sem correção até você preencher esse arquivo."
+        fi
+        unset CMDCODE_KEY
+    else
+        say "Terminal não interativo: cmdcode.key ficou vazio; preencha-o depois para ativar a correção."
+    fi
+fi
+
 # ---------------------------------------------------------------------------
 # Modelo de transcrição (Parakeet v3, multi-idioma) e serviço systemd
 # ---------------------------------------------------------------------------
