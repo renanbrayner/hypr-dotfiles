@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Dictation shortcut wrapper: choose cleanup mode for the recording that is
+# about to start, then toggle hyprwhspr. Stopping a recording never changes
+# its mode, so you can stop with either shortcut.
+set -u
+mode="${1:-clean}"
+
+if [ -n "${XDG_RUNTIME_DIR:-}" ]; then
+  runtime="$XDG_RUNTIME_DIR/hyprwhspr"
+else
+  runtime="/tmp/hyprwhspr-$(id -u)"
+fi
+status_file="$runtime/recording_status"
+mode_file="$runtime/cleanup_mode"
+
+recording=false
+if [ -f "$status_file" ] && [ "$(tr -d '[:space:]' < "$status_file" 2>/dev/null)" = "true" ]; then
+  recording=true
+fi
+
+if [ "$recording" = false ]; then
+  mkdir -p "$runtime" 2>/dev/null || true
+  printf '%s' "$mode" > "$mode_file" 2>/dev/null || true
+fi
+
+exec "$HOME/.local/bin/hyprwhspr" record toggle

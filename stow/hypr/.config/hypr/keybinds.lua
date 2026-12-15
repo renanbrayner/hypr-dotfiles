@@ -40,6 +40,8 @@ end
 -- Apps
 hl.bind(mainMod .. " + RETURN",     hl.dsp.exec_cmd(terminal .. " -e tmux new-session -A -s 1"))
 hl.bind(mainMod .. " + SHIFT + RETURN", hl.dsp.exec_cmd(terminal))
+-- Abre o file manager padrão via XDG no monitor focado (o Hyprland spawna
+-- comandos de binds no workspace ativo do monitor focado automaticamente).
 hl.bind(mainMod .. " + E",          hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + W",          hl.dsp.exec_cmd(browser))
 hl.bind(mainMod .. " + SHIFT + W",  hl.dsp.exec_cmd(secbrowser))
@@ -160,5 +162,12 @@ hl.bind(mainMod .. " + ALT + V",    hl.dsp.exec_cmd("pkill fuzzel || caelestia c
 hl.bind("CTRL + SHIFT + ALT + V",   hl.dsp.exec_cmd('sleep 0.5s && ydotool type -d 1 "$(cliphist list | head -1 | cliphist decode)"'), { locked = true })
 
 -- Reload / restart caelestia (was `bindr` = release in hyprlang)
-hl.bind("CTRL + " .. mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("qs -c caelestia kill"))
-hl.bind("CTRL + " .. mainMod .. " + ALT + R",   hl.dsp.exec_cmd("qs -c caelestia kill; caelestia shell -d"))
+-- `caelestia shell -r -d` encerra as instâncias existentes, espera saírem e
+-- sobe um novo daemon detachado herdando o WAYLAND_DISPLAY do Hyprland.
+-- O restart é do daemon inteiro (todas as telas), não só do monitor focado.
+hl.bind(mainMod .. " + R",                      hl.dsp.exec_cmd("caelestia shell -r -d"), { release = true })
+hl.bind("CTRL + " .. mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("caelestia shell -k"),    { release = true })
+hl.bind("CTRL + " .. mainMod .. " + ALT + R",   hl.dsp.exec_cmd("caelestia shell -r -d"), { release = true })
+-- Dictation (hyprwhspr; external_bindings = true no config)
+hl.bind("SUPER + SPACE",       hl.dsp.exec_cmd("/home/renan/.local/bin/hyprwhspr-dictate clean"), { description = "Speech-to-text com correção (hyprwhspr)" })
+hl.bind("SUPER + SHIFT + SPACE", hl.dsp.exec_cmd("/home/renan/.local/bin/hyprwhspr-dictate raw"), { description = "Speech-to-text sem correção (hyprwhspr)" })

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# User-space hyprwhspr launcher (AUR-equivalent layout under ~/.local/share/hyprwhspr)
+ROOT="${XDG_DATA_HOME:-$HOME/.local/share}/hyprwhspr"
+LIB="$ROOT/lib"
+export HYPRWHSPR_ROOT="$ROOT"
+export PYTHONPATH="$LIB${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONDONTWRITEBYTECODE=1
+PY="$ROOT/venv/bin/python"
+if [ ! -x "$PY" ]; then
+  echo "hyprwhspr: Python venv not found at $PY — run: hyprwhspr setup" >&2
+  exit 1
+fi
+case "${1:-}" in
+  update|setup|install|config|waybar|noctalia|systemd|status|model|validate|uninstall|backend|state|mic-osd|keyboard|record|test|transcribe|help|-h|--help|--version)
+    exec "$PY" -B "$LIB/cli.py" "$@"
+    ;;
+  *)
+    exec "$PY" -B "$LIB/main.py" "$@"
+    ;;
+esac

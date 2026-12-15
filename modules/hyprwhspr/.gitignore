@@ -1,0 +1,5 @@
+# Nunca versionar chaves de API
+cmdcode.key
+*.key
+__pycache__/
+*.pyc

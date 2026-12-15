@@ -1,0 +1,11 @@
+/* Dracula palette for the hyprwhspr mic-OSD (matches Caelestia/Dracula). */
+@define-color background-color #21222cf2;
+@define-color border-color #00000000;
+@define-color bar-color-left #bd93f9;
+@define-color bar-color-right #ff79c6;
+@define-color recording-dot #ff5555;
+@define-color text-color #f8f8f2;
+@define-color paused-dot #f1fa8c;
+@define-color processing-dot #8be9fd;
+@define-color error-dot #ff5555;
+@define-color success-dot #50fa7b;

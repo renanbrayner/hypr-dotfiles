@@ -1,0 +1,9 @@
+{
+  "$schema": "https://raw.githubusercontent.com/goodroot/hyprwhspr/main/share/config.schema.json",
+  "primary_shortcut": "SUPER+SPACE",
+  "external_bindings": true,
+  "post_transcription_hook": "/usr/bin/python3 @HOME@/.config/hyprwhspr/cleanup.py",
+  "post_transcription_hook_timeout": 15.0,
+  "transcription_backend": "onnx-asr",
+  "tray_icon_enabled": true
+}

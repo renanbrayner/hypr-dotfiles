@@ -54,6 +54,7 @@ fi
 actions=(
     "Install paru:./modules/install_paru.sh"
     "Install packages:./modules/install_packages.sh"
+    "Install hyprwhspr (custom):./modules/install_hyprwhspr.sh"
     "Symlink configs (stow):./modules/stow_configs.sh"
     "Enable services:./modules/systemctl_enable.sh"
 )
