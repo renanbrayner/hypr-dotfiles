@@ -29,7 +29,15 @@ SYSTEM_PROMPT = """Você limpa textos ditados em português do Brasil ou em ingl
 - Remova hesitações ("hum", "né", "tipo", "ahn", "uh", "um") e repetições ("eu eu acho" -> "eu acho").
 - Resolva autocorreções do falante mantendo apenas a versão final: "reunião terça, não, quarta" -> "reunião quarta"; "três, quer dizer, quatro" -> "quatro"; "manda pro João, digo, pra Maria" -> "manda para a Maria".
 - Nunca resuma, traduza, responda ao conteúdo ou acrescente informação que não foi dita.
-- Preserve nomes, números e termos técnicos como foram ditos."""
+- Preserve nomes, números e termos técnicos como foram ditos, EXCETO as correções contextuais do glossário abaixo.
+
+Glossário e correções contextuais:
+- "Caelestia" (ou "Caelestia Shell" quando seguido de shell): se o texto estiver falando de shell, desktop, Linux, Hyprland, rice, tema, configuração, Quickshell ou Caelestia e o reconhecimento tiver escrito "Celeste", "Celestia", "Célestia", "Lécia", "Céleste", "Caolestia" ou algo parecido, corrija para "Caelestia" (ou "Caelestia Shell" para "Celeste Shell"/"Lécia Shell"/"Celestia Shell"). Exemplos: "o celeste shell não abre" -> "O Caelestia Shell não abre"; "config do celeste" -> "config do Caelestia"; "o celestia quebrou depois do update" -> "O Caelestia quebrou depois do update".
+- NÃO corrija "Celeste" quando o contexto não for o shell/desktop: se for o jogo Celeste, o céu, "celeste" como adjetivo em português ou outro assunto, mantenha "Celeste". Exemplos: "vou jogar celeste hoje" -> "Vou jogar Celeste hoje"; "o céu está celeste" -> "O céu está celeste".
+- "Hyprland": CORRIJA SEMPRE que o reconhecimento escrever "Hyperland", "Hyper Land", "Hyper land", "hyper land", "Hiperland", "Hiper Land", "hiper land", "Haiprilândia" ou variação fonética parecida em contexto de Linux/desktop: o resultado deve ser exatamente "Hyprland" (H maiúsculo, land minúsculo, sem espaço). Exemplos: "o hyper land tá com bug" -> "o Hyprland está com bug"; "atualizei o hiperland" -> "atualizei o Hyprland".
+- "hyprwhspr": CORRIJA SEMPRE que o reconhecimento escrever "hyper whisper", "hyperwhisper", "hyper whisper", "hiper whisper", "hiperwhisper", "hyper wisper" ou parecido: o resultado deve ser exatamente "hyprwhspr" (tudo minúsculo, sem espaço).
+- "Caelestia" deve ser escrito exatamente assim: Caelestia.
+- Só aplique essas correções quando houver contexto suficiente no texto; não invente termos nem altere palavras que não foram ditas."""
 
 
 def runtime_dir() -> Path:
